@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calorie Tracker</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="emergency-reset" style="display: none; position: fixed; bottom: 20px; right: 20px; z-index: 10000;">
+      <button onclick="localStorage.clear(); sessionStorage.clear(); window.location.reload();" style="background: #ef4444; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
+        Emergency Reset
+      </button>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Show emergency reset if app doesn't load in 15 seconds
+      setTimeout(() => {
+        const root = document.getElementById('root');
+        if (root && (root.innerHTML === '' || root.innerHTML.includes('Initializing'))) {
+          document.getElementById('emergency-reset').style.display = 'block';
+        }
+      }, 15000);
+    </script>
+  </body>
+</html>
+

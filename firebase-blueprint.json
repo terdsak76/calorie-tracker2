@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "UserGoal": {
+      "title": "User Goal",
+      "description": "User's daily nutritional goals",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID" },
+        "calories": { "type": "integer", "description": "Daily calorie goal" },
+        "protein": { "type": "integer", "description": "Daily protein goal (g)" },
+        "carbs": { "type": "integer", "description": "Daily carbs goal (g)" },
+        "fat": { "type": "integer", "description": "Daily fat goal (g)" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["calories", "protein", "carbs", "fat"]
+    },
+    "FoodEntry": {
+      "title": "Food Entry",
+      "description": "A single food item logged by the user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID" },
+        "name": { "type": "string", "description": "Name of the food" },
+        "calories": { "type": "integer", "description": "Calories in the food" },
+        "protein": { "type": "integer", "description": "Protein in the food (g)" },
+        "carbs": { "type": "integer", "description": "Carbs in the food (g)" },
+        "fat": { "type": "integer", "description": "Fat in the food (g)" },
+        "mealType": { "type": "string", "enum": ["Breakfast", "Lunch", "Dinner", "Snacks"], "description": "Type of meal" },
+        "date": { "type": "string", "format": "date-time", "description": "Date the food was consumed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["uid", "name", "calories", "protein", "carbs", "fat", "date", "mealType"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserGoal",
+      "description": "User's goal settings"
+    },
+    "/foods/{foodId}": {
+      "schema": "FoodEntry",
+      "description": "User's food log entries"
+    }
+  }
+}

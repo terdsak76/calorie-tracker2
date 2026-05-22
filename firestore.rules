@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - calories: number (required) - Daily calorie goal
+    //   - protein: number (required) - Daily protein goal (g)
+    //   - carbs: number (required) - Daily carbs goal (g)
+    //   - fat: number (required) - Daily fat goal (g)
+    //   - updatedAt: timestamp (optional) - Last update timestamp
+    //
+    // Collection: foods
+    // Document ID: foodId (random)
+    // Fields:
+    //   - uid: string (required) - User ID
+    //   - name: string (required) - Name of the food
+    //   - calories: number (required) - Calories in the food
+    //   - protein: number (required) - Protein in the food (g)
+    //   - carbs: number (required) - Carbs in the food (g)
+    //   - fat: number (required) - Fat in the food (g)
+    //   - mealType: string (required) - Type of meal (Breakfast, Lunch, etc.)
+    //   - date: string (required) - Date the food was consumed (ISO 8601)
+    //   - createdAt: timestamp (optional) - Creation timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "terdsak76@gmail.com" && request.auth.token.email_verified == true)); // Default admin
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        (dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$") || dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserGoal(data) {
+      return hasRequiredFields(['calories', 'protein', 'carbs', 'fat']) &&
+             hasOnlyAllowedFields(['uid', 'calories', 'protein', 'carbs', 'fat', 'sugar', 'updatedAt', 'role']) &&
+             (!('uid' in data) || (data.uid is string && data.uid.size() > 0)) &&
+             data.calories is number && data.calories >= 0 &&
+             (!('sugar' in data) || (data.sugar is number && data.sugar >= 0)) &&
+             data.protein is number && data.protein >= 0 &&
+             data.carbs is number && data.carbs >= 0 &&
+             data.fat is number && data.fat >= 0;
+    }
+
+    function isValidFoodEntry(data) {
+      return hasRequiredFields(['uid', 'name', 'calories', 'protein', 'carbs', 'fat', 'date', 'mealType']) &&
+             hasOnlyAllowedFields(['uid', 'name', 'calories', 'sugar', 'protein', 'carbs', 'fat', 'date', 'mealType', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.calories is number && data.calories >= 0 &&
+             (!('sugar' in data) || (data.sugar is number && data.sugar >= 0)) &&
+             data.protein is number && data.protein >= 0 &&
+             data.carbs is number && data.carbs >= 0 &&
+             data.fat is number && data.fat >= 0 &&
+             data.mealType in ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] &&
+             isValidDateString(data.date);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUserGoal(request.resource.data) && (!('role' in request.resource.data) || isAdmin());
+      allow update: if isOwner(userId) && isValidUserGoal(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /foods/{foodId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid && isValidFoodEntry(request.resource.data);
+      allow update: if isDocOwner() && isValidFoodEntry(request.resource.data) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}

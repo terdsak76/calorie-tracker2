@@ -1,0 +1,5 @@
+{
+  "name": "Calorie Tracker",
+  "description": "Powerful nutrition tracking with cloud synchronization and robust offline support.",
+  "requestFramePermissions": []
+}
